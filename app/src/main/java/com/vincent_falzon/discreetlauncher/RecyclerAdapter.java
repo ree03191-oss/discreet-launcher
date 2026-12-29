@@ -71,7 +71,7 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 	private final int padding ;
 	private final int target ;
 	private int text_color ;
-
+	private int lastAnimatedPosition = -1 ;
 
 	/**
 	 * Constructor to fill a RecyclerView with the applications list.
@@ -91,7 +91,6 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 		remove_padding = settings.getBoolean(Constants.REMOVE_PADDING, false) ;
 	}
 
-
 	/**
 	 * Set a new text color and refresh the recycler content.
 	 */
@@ -101,7 +100,6 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 		text_color = new_text_color ;
 		notifyDataSetChanged() ;
 	}
-
 
 	/**
 	 * Create an ApplicationView to add in the RecyclerView based on an XML layout.
@@ -114,7 +112,6 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 		View view = inflater.inflate(R.layout.view_application, parent, false) ;
 		return new ApplicationView(view) ;
 	}
-
 
 	/**
 	 * Write the metadata (name, icon) of each application in the RecyclerView
@@ -142,8 +139,26 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 		// If the option is selected, remove padding around the applications
 		if(hide_app_names && remove_padding) appView.name.setPadding(0, 0, 0, 0) ;
 			else appView.name.setPadding(0, padding, 0, padding) ;
-	}
 
+		// Animation: fade and slide up, one by one
+		if(i > lastAnimatedPosition)
+			{
+				lastAnimatedPosition = i ;
+				appView.itemView.setAlpha(0f) ;
+				appView.itemView.setTranslationY(60f) ;
+				appView.itemView.animate()
+					.alpha(1f)
+					.translationY(0f)
+					.setDuration(300)
+					.setStartDelay(Math.min(i * 30L, 300L))
+					.start() ;
+			}
+			else
+			{
+				appView.itemView.setAlpha(1f) ;
+				appView.itemView.setTranslationY(0f) ;
+			}
+	}
 
 	/**
 	 * Return the number of items in the RecyclerView.
@@ -155,7 +170,6 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 		return applicationsList.size() ;
 	}
 
-
 	// ---------------------------------------------------------------------------------------------
 
 	/**
@@ -165,7 +179,6 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 	{
 		// Attributes
 		private final TextView name ;
-
 
 		/**
 		 * Constructor.
@@ -185,7 +198,6 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 			view.setOnFocusChangeListener(this) ;
 		}
 
-
 		/**
 		 * Called when the application is touched.
 		 */
@@ -199,18 +211,19 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 				// Gesture started
 				case MotionEvent.ACTION_DOWN :
 					setVisualFeedback(context, true) ;
+					view.animate().scaleX(0.9f).scaleY(0.9f).setDuration(100).start() ;
 					break ;
 				// Gesture finished or aborted
 				case MotionEvent.ACTION_UP :
 				case MotionEvent.ACTION_CANCEL :
 					setVisualFeedback(context, false) ;
+					view.animate().scaleX(1f).scaleY(1f).setDuration(100).start() ;
 					break ;
 			}
 
 			// Do not consider the event as consumed
 			return false ;
 		}
-
 
 		/**
 		 * Called whent the focus of the application has changed (selected, not selected).
@@ -220,7 +233,6 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 		{
 			setVisualFeedback(view.getContext(), hasFocus) ;
 		}
-
 
 		/**
 		 * Show or hide visual feedback.
@@ -241,7 +253,6 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 				}
 		}
 
-
 		/**
 		 * Called when the application is clicked.
 		 */
@@ -256,7 +267,6 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 					Utils.displayLongToast(context, context.getString(R.string.error_app_not_found, application.getDisplayName())) ;
 				}
 		}
-
 
 		/**
 		 * Called when the application is long clicked.
@@ -422,7 +432,7 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 									toggleFavorite(context, application, is_favorite) ;
 									break ;
 								case 5 :
-									// Toggle the presence of the shortcut in a folder
+									// Toggle the presence of the application in a folder
 									toggleFolder(context, application, is_in_folder) ;
 									break ;
 							}
@@ -433,7 +443,6 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 			// Consider the event as consumed
 			return true ;
 		}
-
 
 		/**
 		 * Display a dialog allowing to rename the application.
@@ -483,7 +492,6 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 			dialog.show() ;
 		}
 
-
 		/**
 		 * Toggle the presence of an application in the favorites panel.
 		 */
@@ -502,7 +510,6 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 			ActivityMain.updateFavorites(context) ;
 			notifyDataSetChanged() ;
 		}
-
 
 		/**
 		 * Toggle the presence of an application in a folder.
